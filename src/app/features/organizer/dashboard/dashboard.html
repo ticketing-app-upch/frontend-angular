@@ -28,8 +28,8 @@
       />
       <tkt-stat-card
         icon="donut_large"
-        label="Ocupación promedio"
-        [value]="s.averageOccupancy | percent: '1.0-1'"
+        label="Aforo vendido general"
+        [value]="s.averageOccupancy | percent: '1.0-2'"
       />
       <tkt-stat-card
         icon="event_available"
@@ -39,12 +39,14 @@
     </div>
 
     <tkt-zone-insights [rows]="s.byZone ?? []" />
-    <div class="panel">
-      <div class="panel-head">
-        <h2><mat-icon>show_chart</mat-icon> Recaudación · últimos 6 meses</h2>
+    @if (chartData().length) {
+      <div class="panel">
+        <div class="panel-head">
+          <h2><mat-icon>show_chart</mat-icon> Recaudación · últimos 6 meses</h2>
+        </div>
+        <tkt-bar-chart [data]="chartData()" />
       </div>
-      <tkt-bar-chart [data]="chartData()" />
-    </div>
+    }
 
     <div class="panel">
       <div class="panel-head">
@@ -65,7 +67,7 @@
               <tr>
                 <th>Evento</th>
                 <th>Fecha</th>
-                <th class="occ-col">Ocupación</th>
+                <th class="occ-col">Aforo vendido</th>
                 <th class="num">Vendidas</th>
                 <th class="num">Recaudación</th>
               </tr>
@@ -73,7 +75,7 @@
             <tbody>
               @for (row of s.byEvent; track row.eventId) {
                 <tr>
-                  <td class="ev-name">{{ row.eventName }}</td>
+                  <td class="ev-name"><a class="link" [routerLink]="['/organizador/eventos', row.eventId, 'ventas']">{{ row.eventName }}</a></td>
                   <td class="muted">{{ row.startsAt | date: 'd MMM y' }}</td>
                   <td>
                     <div class="occ-cell">
@@ -82,7 +84,7 @@
                         [total]="row.capacity"
                         [showLabel]="false"
                       />
-                      <span class="occ-pct">{{ row.occupancy | percent: '1.0-0' }}</span>
+                      <span class="occ-pct">{{ row.occupancy | percent: '1.0-2' }}</span>
                     </div>
                   </td>
                   <td class="num muted">

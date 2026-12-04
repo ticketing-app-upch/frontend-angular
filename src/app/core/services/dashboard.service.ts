@@ -1,70 +1,106 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, from, map, mergeMap, switchMap, toArray } from 'rxjs';
 import { environment } from '../../../enviroments/enviroment';
-import { mockResponse } from '../mock/mock-latency';
+import { mockError, mockResponse } from '../mock/mock-latency';
 import { MockStore } from '../mock/mock-store';
 import { roundMoney, zonePrice } from '../models/ticketing-rules';
-import { computeCapacity } from '../models/event.model';
+import { EventItem, hasSalesReport, occupancyRatio } from '../models/event.model';
 import {
   DashboardStats,
   EventPerformance,
   RevenuePoint,
+  SalesReport,
 } from '../models/dashboard.model';
 import { TicketOrder } from '../models/ticket.model';
 import { AuthService } from '../auth/auth.service';
-import { mockError } from '../mock/mock-latency';
+import { EventService } from './event.service';
 
 const MONTHS_ES = [
   'Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun',
   'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic',
 ];
 
+interface EventSalesData {
+  event: EventItem;
+  report: SalesReport;
+}
+
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
   private store = inject(MockStore);
+  private events = inject(EventService);
   private base = environment.apiBackendUrl;
 
   stats(organizerId: string): Observable<DashboardStats> {
     if (!environment.useMock) {
-      return this.http.get<DashboardStats>(
-        `${this.base}/organizers/${organizerId}/dashboard`,
+      return this.events.listByOrganizer(organizerId).pipe(
+        switchMap(events => from(events.filter(hasSalesReport)).pipe(
+          mergeMap(event => this.salesReport(event).pipe(map(report => ({ event, report }))), 4),
+          toArray(),
+        )),
+        map(reports => this.summarize(reports, [])),
       );
     }
     if (!this.auth.isAdmin() && !(this.auth.isOrganizer() && this.auth.user()?.id === organizerId)) {
       return mockError('No tienes acceso a este panel.', 403);
     }
-    return mockResponse(this.buildLocalStats(organizerId));
-  }
-
-  private buildLocalStats(organizerId: string): DashboardStats {
     const events = this.store.events.filter(
-      (e) => e.organizerId === organizerId && ['PUBLICADO', 'AGOTADO', 'FINALIZADO'].includes(e.status),
+      event => event.organizerId === organizerId && hasSalesReport(event),
     );
     const eventIds = new Set(events.map((e) => e.id));
     const orders = this.store.orders.filter(
       (o) => eventIds.has(o.eventId) && o.status === 'CONFIRMADA',
     );
+    const reports = events.map(event => ({ event, report: this.localReport(event, orders) }));
+    return mockResponse(this.summarize(reports, this.buildRevenueSeries(orders)));
+  }
 
-    const byEvent: EventPerformance[] = events
-      .map((e) => {
-        const cap = computeCapacity(e);
-        const revenue = orders
-          .filter((o) => o.eventId === e.id)
-          .reduce((acc, o) => acc + o.subtotal, 0) + e.zones.reduce((acc, z) => acc + (z.openingRevenue ?? 0), 0);
-        return {
-          eventId: e.id,
-          eventName: e.name,
-          startsAt: e.startsAt,
-          capacity: cap.total,
-          sold: cap.sold,
-          occupancy: cap.ratio,
-          revenue: round2(revenue),
-        };
-      })
-      .sort((a, b) => b.revenue - a.revenue);
+  salesReport(event: EventItem): Observable<SalesReport> {
+    if (!environment.useMock) {
+      return this.http.get<SalesReport>(`${this.base}/events/${event.id}/sales-report`);
+    }
+    if (!this.auth.isOrganizer() || event.organizerId !== this.auth.user()?.id || !hasSalesReport(event)) {
+      return mockError('El reporte solo está disponible para tus eventos publicados.', 403);
+    }
+    const orders = this.store.orders.filter(order => order.status === 'CONFIRMADA');
+    return mockResponse(this.localReport(event, orders));
+  }
+
+  private localReport(event: EventItem, orders: TicketOrder[]): SalesReport {
+    const lines = orders.filter(order => order.eventId === event.id).flatMap(order => order.lines);
+    const zones = event.zones.map(zone => ({
+      id: zone.id,
+      name: zone.name,
+      capacity: zone.capacity,
+      availableCapacity: Math.max(0, zone.capacity - zone.sold),
+      ticketsSold: zone.sold,
+      revenue: roundMoney((zone.openingRevenue ?? 0) + lines
+        .filter(line => line.zoneId === zone.id)
+        .reduce((sum, line) => sum + line.unitPrice * line.quantity, 0)),
+    }));
+    return {
+      summary: {
+        totalRevenue: roundMoney(zones.reduce((sum, zone) => sum + zone.revenue, 0)),
+        ticketsSold: zones.reduce((sum, zone) => sum + zone.ticketsSold, 0),
+        totalCapacity: zones.reduce((sum, zone) => sum + zone.capacity, 0),
+      },
+      zones,
+    };
+  }
+
+  private summarize(reports: EventSalesData[], revenueSeries: RevenuePoint[]): DashboardStats {
+    const byEvent: EventPerformance[] = reports.map(({ event, report: { summary } }) => ({
+      eventId: event.id,
+      eventName: event.name,
+      startsAt: event.startsAt,
+      capacity: summary.totalCapacity,
+      sold: summary.ticketsSold,
+      occupancy: occupancyRatio(summary.ticketsSold, summary.totalCapacity),
+      revenue: summary.totalRevenue,
+    })).sort((a, b) => b.revenue - a.revenue || a.startsAt.localeCompare(b.startsAt));
 
     const totalRevenue = round2(
       byEvent.reduce((acc, e) => acc + e.revenue, 0),
@@ -76,19 +112,22 @@ export class DashboardService {
       totalRevenue,
       totalTicketsSold,
       totalCapacity,
-      averageOccupancy:
-        totalCapacity === 0 ? 0 : totalTicketsSold / totalCapacity,
-      publishedEvents: events.filter((e) => e.status === 'PUBLICADO').length,
-      revenueSeries: this.buildRevenueSeries(orders),
+      averageOccupancy: occupancyRatio(totalTicketsSold, totalCapacity),
+      publishedEvents: reports.length,
+      revenueSeries,
       byEvent,
-      byZone: events.flatMap(event => event.zones.map(zone => {
-        const price = zonePrice(event, zone);
-        const revenue = (zone.openingRevenue ?? 0) + orders.filter(o => o.eventId === event.id)
-          .flatMap(o => o.lines).filter(l => l.zoneId === zone.id).reduce((s, l) => s + l.unitPrice * l.quantity, 0);
-        return { eventId: event.id, eventName: event.name, zoneId: zone.id, zoneName: zone.name,
-          capacity: zone.capacity, sold: zone.sold, revenue: roundMoney(revenue), basePrice: zone.price,
-          currentPrice: price.unitPrice, priceReason: price.note, startsAt: event.startsAt, publishedAt: event.publishedAt };
-      })),
+      byZone: reports.flatMap(({ event, report }) => {
+        const eventZones = new Map(event.zones.map(zone => [zone.id, zone]));
+        return report.zones.map(zone => {
+          const basePrice = eventZones.get(zone.id)?.price;
+          const price = basePrice === undefined ? null : zonePrice(event, { ...zone, price: basePrice, sold: zone.ticketsSold });
+          return {
+            eventId: event.id, eventName: event.name, zoneId: zone.id, zoneName: zone.name,
+            capacity: zone.capacity, sold: zone.ticketsSold, revenue: zone.revenue, basePrice,
+            currentPrice: price?.unitPrice, priceReason: price?.note, startsAt: event.startsAt, publishedAt: event.publishedAt,
+          };
+        });
+      }),
     };
   }
 

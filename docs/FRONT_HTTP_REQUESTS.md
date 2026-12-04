@@ -1,8 +1,6 @@
-# Peticiones HTTP del front (Angular) — Demo 4
+# Peticiones HTTP del front (Angular)
 
-Rama: `demo3`. Base: `environment.apiBackendUrl` (`http://localhost:8080/api` en local, `/api` en producción).
-Hoy el front corre con datos de maqueta (`useMock: true`); cada petición de este documento solo se ejecuta cuando esa bandera se apaga.
-El login usa además `useMockAuth`.
+La base de las llamadas es `environment.apiBackendUrl`. `USE_MOCK=false` conecta los datos a PHP y `USE_MOCK_AUTH=false` conecta la autenticación a PHP.
 
 Todas las peticiones a `apiBackendUrl` llevan `Authorization: Bearer <token>` cuando hay sesión (`auth.interceptor.ts`).
 Los errores se leen como `{ message }` con el código HTTP.
@@ -11,9 +9,11 @@ Los errores se leen como `{ message }` con el código HTTP.
 
 ### `POST /auth/login`
 ```json
-{ "email": "string", "password": "string", "remember": true }
+{ "email": "string", "password": "string", "recaptchaToken": "token del widget v2", "remember": true }
 ```
 Respuesta esperada: `{ "token": "jwt", "user": User }`.
+
+En HU-32, PHP verifica `recaptchaToken` con Google antes de evaluar las credenciales. Angular reinicia el widget después de cualquier error de login. HTTP 400 indica token ausente, inválido o vencido, y HTTP 503 indica que PHP no pudo validar con Google. HTTP 401 y 403 conservan su significado anterior. Angular solo utiliza `RECAPTCHA_SITE_KEY`.
 
 ### `POST /auth/register`
 ```json
@@ -53,6 +53,7 @@ Respuesta esperada: `{ "token": "jwt", "user": User }`.
 | `PUT /events/{id}` | Editar | No se usa en Demo 3 (evento inmutable) |
 | `DELETE /events/{id}` | Borrar | |
 | `GET /organizers/{organizerId}/events` | Mis eventos (HU-11) | |
+| `GET /events/{id}/sales-report` | Ventas confirmadas (HU-20) | Para el dueño de un evento publicado. Devuelve `summary` y `zones` con aforo, ventas y recaudación. El Panel agrega los reportes de los eventos propios usando la lista de Mis eventos. |
 | `GET /admin/events` | Eventos para el admin | |
 
 ### `EventItem` (lo que el front lee y envía)
@@ -142,7 +143,7 @@ Microservicio Python en `{apiPricingUrl}`. El front envía `Authorization: Beare
 
 ## 6. Fuera de Demo 4
 
-- Épica 5: `GET /organizers/{id}/dashboard` (`dashboard.service.ts`); código listo pero apagado (`enabledEpics`).
+- Épica 5: `GET /v1/dashboard/mercado` para las métricas de mercado (`market.service.ts`).
 - Precio dinámico `POST {apiPricingUrl}/v1/dynamic-price`: no está en el cronograma; apagado con `dynamicPricing: false`.
 
 ## 7. Lo que el front hoy resuelve sin HTTP (el back de Demo 3 ya lo tiene)

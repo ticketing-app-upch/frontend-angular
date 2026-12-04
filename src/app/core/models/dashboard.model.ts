@@ -15,6 +15,22 @@ export interface RevenuePoint {
   tickets: number;
 }
 
+export interface SalesReport {
+  summary: {
+    totalRevenue: number;
+    ticketsSold: number;
+    totalCapacity: number;
+  };
+  zones: {
+    id: string;
+    name: string;
+    capacity: number;
+    availableCapacity: number;
+    ticketsSold: number;
+    revenue: number;
+  }[];
+}
+
 export interface DashboardStats {
   byZone?: ZonePerformance[];
   totalRevenue: number;
@@ -34,9 +50,9 @@ export interface ZonePerformance {
   capacity: number;
   sold: number;
   revenue: number;
-  basePrice: number;
-  currentPrice: number;
-  priceReason: string;
+  basePrice?: number;
+  currentPrice?: number;
+  priceReason?: string;
   startsAt: string;
   publishedAt?: string;
 }

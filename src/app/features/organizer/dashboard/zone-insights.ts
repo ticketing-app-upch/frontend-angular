@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { ZonePerformance } from '../../../core/models/dashboard.model';
+import { occupancyRatio } from '../../../core/models/event.model';
 import { zonePrice } from '../../../core/models/ticketing-rules';
 import { csvCell, downloadFile } from '../../../shared/event-actions';
 
@@ -13,18 +14,21 @@ import { csvCell, downloadFile } from '../../../shared/event-actions';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="insights">
-      <div class="heading"><div><span class="eyebrow">ALPATECK PULSE / INTELIGENCIA POR ZONA</span><h2>Cada sector cuenta una historia.</h2><p>Ventas por zona. Exporta datos y explora escenarios sin modificar tus eventos.</p></div>
+      <div class="heading"><h2>Ventas y aforo por zona</h2>
         <button mat-stroked-button (click)="exportCsv()" [disabled]="!filtered().length"><mat-icon>download</mat-icon> Exportar CSV</button></div>
       <label class="event-filter">Evento <select [ngModel]="eventId()" (ngModelChange)="eventId.set($event)"><option value="">Todos mis eventos</option>@for (event of events(); track event.id) { <option [value]="event.id">{{ event.name }}</option> }</select></label>
-      @if (!rows().length) { <p>Sin métricas por zona. Registra eventos o conecta el endpoint del panel con el campo byZone.</p> }
+      @if (!rows().length) { <p>Sin ventas por zona para mostrar.</p> }
       <div class="zone-grid">
         @for (row of filtered(); track row.eventId + row.zoneId) {
           <button class="zone-card" [class.selected]="selectedKey() === row.eventId + ':' + row.zoneId" (click)="select(row)">
             <span class="event-name">{{ row.eventName }}</span><strong>{{ row.zoneName }}</strong>
-            <div class="occupancy" [style.--fill]="(row.capacity ? row.sold / row.capacity * 100 : 0) + '%'"><span>{{ (row.capacity ? row.sold / row.capacity : 0) | percent:'1.0-0' }}</span></div>
+            @let occupancy = occupancyRatio(row.sold, row.capacity);
+            <div class="occupancy" [style.--fill]="occupancy * 100 + '%'"><span>{{ occupancy | percent:'1.0-2' }}</span></div>
             <span>{{ row.sold }} / {{ row.capacity }} entradas</span><b>{{ row.revenue | currency:'PEN':'symbol-narrow':'1.2-2' }}</b>
-            <span class="price-note">{{ row.currentPrice | currency:'PEN':'symbol-narrow' }} · {{ row.priceReason }}</span>
-            <span class="explore">Simular este sector ↗</span>
+            @if (row.basePrice !== undefined) {
+              <span class="price-note">{{ row.currentPrice | currency:'PEN':'symbol-narrow' }} · {{ row.priceReason }}</span>
+              <span class="explore">Simular este sector ↗</span>
+            }
           </button>
         }
       </div>
@@ -53,6 +57,7 @@ import { csvCell, downloadFile } from '../../../shared/event-actions';
   `
 })
 export class ZoneInsights {
+  readonly occupancyRatio = occupancyRatio;
   readonly rows = input<ZonePerformance[]>([]);
   readonly eventId = signal('');
   readonly selectedKey = signal('');
@@ -63,19 +68,21 @@ export class ZoneInsights {
   readonly filtered = computed(() => this.rows().filter(r => !this.eventId() || r.eventId === this.eventId()));
   readonly selected = computed(() => this.filtered().find(r => r.eventId + ':' + r.zoneId === this.selectedKey()));
   readonly simulation = computed(() => {
-    const row = this.selected(); if (!row) return null;
+    const row = this.selected(); if (row?.basePrice === undefined) return null;
     const now = Date.now();
     return zonePrice({ startsAt: new Date(now + this.days() * 86400000).toISOString(), publishedAt: new Date(now - this.age() * 86400000).toISOString() },
       { id: row.zoneId, name: row.zoneName, price: row.basePrice, capacity: row.capacity, sold: this.simulatedSold() }, now);
   });
   select(row: ZonePerformance): void {
+    if (row.basePrice === undefined) return;
     this.selectedKey.set(row.eventId + ':' + row.zoneId); this.simulatedSold.set(row.sold);
     this.days.set(Math.max(0, Math.min(60, Math.ceil((Date.parse(row.startsAt) - Date.now()) / 86400000))));
     this.age.set(row.publishedAt ? Math.max(0, Math.min(90, Math.floor((Date.now() - Date.parse(row.publishedAt)) / 86400000))) : 0);
   }
   exportCsv(): void {
-    const records = [['Evento', 'Zona', 'Capacidad', 'Vendidas', 'Disponibles', 'Recaudación', 'Precio publicado', 'Precio actual'],
-      ...this.filtered().map(r => [r.eventName, r.zoneName, r.capacity, r.sold, r.capacity - r.sold, r.revenue.toFixed(2), r.basePrice.toFixed(2), r.currentPrice.toFixed(2)])];
+    const records = [['Evento', 'Zona', 'Capacidad', 'Vendidas', 'Aforo vendido (%)', 'Disponibles', 'Recaudación', 'Precio publicado', 'Precio actual'],
+      ...this.filtered().map(r => [r.eventName, r.zoneName, r.capacity, r.sold, (occupancyRatio(r.sold, r.capacity) * 100).toFixed(2),
+        r.capacity - r.sold, r.revenue.toFixed(2), r.basePrice?.toFixed(2) ?? '', r.currentPrice?.toFixed(2) ?? ''])];
     // "sep=," le indica a Excel el delimitador a usar sin importar el separador
     // regional configurado (en instalaciones en espa\u00F1ol suele ser ";"), evitando
     // que vuelque toda la fila sin dividir en columnas.
