@@ -12,6 +12,7 @@ export const environment = {
   useMock: false,
   /** Login contra el backend por defecto; `USE_MOCK_AUTH=true` solo para demos sin back. */
   useMockAuth: false,
+  recaptchaSiteKey: '',
   mockLatencyMs: 200,
   sessionDurationMinutes: 15,
   enabledEpics: [1, 2, 3, 4, 5],

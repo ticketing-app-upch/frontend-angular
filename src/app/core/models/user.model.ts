@@ -73,6 +73,7 @@ export interface LoginPayload {
   remember?: boolean;
   email: string;
   password: string;
+  recaptchaToken?: string;
 }
 
 export interface RegisterPayload {

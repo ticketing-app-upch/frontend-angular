@@ -4,6 +4,7 @@ export const environment = {
   apiPricingUrl: 'http://localhost:8000/api',
   useMock: true,
   useMockAuth: true,
+  recaptchaSiteKey: '',
   mockLatencyMs: 450,
   sessionDurationMinutes: 15,
   /** Épicas habilitadas en este build — ver `core/demo-scope.ts`. */

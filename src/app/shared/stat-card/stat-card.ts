@@ -22,9 +22,9 @@ import { MatIconModule } from '@angular/material/icon';
     .stat {
       position: relative;
       display: flex;
-      gap: 0.9rem;
+      gap: var(--stat-gap, 0.9rem);
       align-items: center;
-      padding: 1.2rem 1.3rem;
+      padding: var(--stat-padding, 1.2rem 1.3rem);
       border-radius: 18px;
       height: 100%;
       overflow: hidden;
@@ -60,8 +60,8 @@ import { MatIconModule } from '@angular/material/icon';
     .icon {
       display: grid;
       place-items: center;
-      width: 46px;
-      height: 46px;
+      width: var(--stat-icon-size, 46px);
+      height: var(--stat-icon-size, 46px);
       border-radius: 13px;
       background: linear-gradient(
         135deg,
@@ -79,8 +79,9 @@ import { MatIconModule } from '@angular/material/icon';
       color: var(--mat-sys-on-surface-variant);
     }
     .value {
-      font-size: clamp(1.15rem, 4.5vw, 1.6rem);
+      font-size: var(--stat-value-size, clamp(1.15rem, 4.5vw, 1.6rem));
       font-weight: 800;
+      font-variant-numeric: tabular-nums;
       letter-spacing: -0.025em;
       overflow-wrap: anywhere;
     }

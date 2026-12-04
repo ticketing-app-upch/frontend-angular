@@ -102,8 +102,13 @@
           }
         </mat-form-field>
 
-        <button mat-flat-button type="submit" class="submit" [disabled]="loading()">
-          @if (loading()) { Ingresando… } @else { Ingresar }
+        @if (captchaRequired) {
+          <tkt-login-recaptcha (tokenChange)="captchaToken.set($event)" />
+        }
+
+        <button mat-flat-button type="submit" class="submit"
+          [disabled]="loading() || (captchaRequired && !captchaToken())">
+          @if (loading()) { Ingresando… } @else { Iniciar sesión }
         </button>
       </form>
 

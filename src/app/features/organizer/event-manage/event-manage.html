@@ -38,7 +38,7 @@
           <div class="actions">
             <a mat-button [routerLink]="['/eventos', ev.id]">Ver ficha</a>
             @if (ev.status === 'RECHAZADO') { <a mat-button [routerLink]="['/organizador/eventos', ev.id, 'editar']">Editar</a> }
-            @if (epicEnabled(5) && ev.status === 'PUBLICADO') {
+            @if (epicEnabled(5) && hasSalesReport(ev)) {
               <a mat-button [routerLink]="['/organizador/eventos', ev.id, 'ventas']">Ventas</a>
             }
           </div>
