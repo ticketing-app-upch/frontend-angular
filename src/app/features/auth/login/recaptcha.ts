@@ -68,7 +68,7 @@ export class RecaptchaLoader {
   imports: [MatButtonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div #challenge></div>
+    <div #challenge class="challenge"></div>
     @switch (state()) {
       @case ('loading') { <p role="status">Cargando reCAPTCHA…</p> }
       @case ('missing-key') { <p role="alert">La verificación reCAPTCHA todavía no está configurada.</p> }
@@ -79,7 +79,11 @@ export class RecaptchaLoader {
       }
     }
   `,
-  styles: `:host { display: block; min-width: 0; } p { margin: .4rem 0 0; font-size: .875rem; }`,
+  styles: `
+    :host { display: block; min-width: 0; text-align: center; }
+    .challenge { display: flex; justify-content: center; zoom: .9; }
+    p { margin: .4rem 0 0; font-size: .875rem; }
+  `,
 })
 export class LoginRecaptcha {
   private readonly loader = inject(RecaptchaLoader);
