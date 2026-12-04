@@ -17,7 +17,7 @@ import { NotificationService } from '../../../core/services/notification.service
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CurrencyPipe, DatePipe, DecimalPipe, PercentPipe, RouterLink, MatButtonModule, MatIconModule],
   templateUrl: './event-sales.html',
-  styleUrl: './event-sales.scss',
+  styleUrls: ['./event-sales.scss', '../../../shared/responsive-metrics-table.scss'],
 })
 export class EventSales {
   private readonly auth = inject(AuthService);

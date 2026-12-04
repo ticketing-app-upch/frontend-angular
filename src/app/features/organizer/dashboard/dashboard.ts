@@ -33,7 +33,7 @@ import { EmptyState } from '../../../shared/empty-state/empty-state';
     ZoneInsights,
   ],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.scss',
+  styleUrls: ['./dashboard.scss', '../../../shared/responsive-metrics-table.scss'],
 })
 export class OrganizerDashboard {
   private dashboard = inject(DashboardService);

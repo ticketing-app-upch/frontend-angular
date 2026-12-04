@@ -62,7 +62,7 @@
         />
       } @else {
         <div class="perf-scroll">
-          <table class="perf">
+          <table class="perf metrics-table" aria-label="Rendimiento por evento">
             <thead>
               <tr>
                 <th>Evento</th>
@@ -76,8 +76,8 @@
               @for (row of s.byEvent; track row.eventId) {
                 <tr>
                   <td class="ev-name"><a class="link" [routerLink]="['/organizador/eventos', row.eventId, 'ventas']">{{ row.eventName }}</a></td>
-                  <td class="muted">{{ row.startsAt | date: 'd MMM y' }}</td>
-                  <td>
+                  <td class="muted" data-label="Fecha">{{ row.startsAt | date: 'd MMM y' }}</td>
+                  <td data-label="Aforo vendido">
                     <div class="occ-cell">
                       <tkt-capacity-bar
                         [sold]="row.sold"
@@ -87,10 +87,10 @@
                       <span class="occ-pct">{{ row.occupancy | percent: '1.0-2' }}</span>
                     </div>
                   </td>
-                  <td class="num muted">
+                  <td class="num muted" data-label="Vendidas">
                     {{ row.sold | number }} / {{ row.capacity | number }}
                   </td>
-                  <td class="num strong">
+                  <td class="num strong" data-label="Recaudación">
                     {{ row.revenue | currency: 'PEN' : 'symbol-narrow' : '1.0-0' }}
                   </td>
                 </tr>

@@ -1,0 +1,45 @@
+@media (max-width: 767px) {
+  .metrics-table, .metrics-table tbody, .metrics-table tr {
+    display: grid;
+    gap: .625rem;
+  }
+
+  .metrics-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .metrics-table tbody tr {
+    padding: .875rem;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: .75rem;
+    background: var(--mat-sys-surface-container-low);
+  }
+
+  .metrics-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .metrics-table td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1fr);
+    gap: .5rem;
+    align-items: start;
+  }
+
+  .metrics-table td[data-label]::before {
+    content: attr(data-label);
+    color: var(--mat-sys-on-surface-variant);
+    font-size: .75rem;
+    font-weight: 500;
+  }
+}

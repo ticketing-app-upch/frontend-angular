@@ -26,7 +26,7 @@ export interface BarDatum {
             <div
               class="bar"
               [class.zero]="bar.value <= 0"
-              [style.height.%]="bar.height"
+              [style.--fill]="bar.height + '%'"
             ></div>
           </div>
           <span class="x">{{ bar.label }}</span>
@@ -62,6 +62,7 @@ export interface BarDatum {
     .col {
       position: relative;
       flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -77,6 +78,7 @@ export interface BarDatum {
     }
     .bar {
       width: min(66%, 46px);
+      height: var(--fill);
       min-height: 6px;
       border-radius: 7px 7px 3px 3px;
       background: linear-gradient(
@@ -101,7 +103,9 @@ export interface BarDatum {
       font-size: 0.72rem;
       font-weight: 700;
       color: var(--mat-sys-on-surface-variant);
-      white-space: nowrap;
+      max-width: 100%;
+      text-align: center;
+      overflow-wrap: anywhere;
     }
     .col.is-peak .val { color: var(--tkt-accent-strong); }
     .x {
@@ -111,6 +115,22 @@ export interface BarDatum {
       color: var(--mat-sys-on-surface-variant);
     }
     .cap { font-size: 0.72rem; font-weight: 600; color: var(--mat-sys-on-surface); }
+
+    @media (max-width: 639.98px) {
+      .chart { display: grid; gap: .75rem; height: auto; padding: 0; }
+      .grid { display: none; }
+      .col {
+        display: grid;
+        grid-template-columns: 2.25rem minmax(0, 1fr);
+        align-items: start;
+        gap: .25rem .5rem;
+      }
+      .x { grid-area: 1 / 1; margin: 0; }
+      .bar-wrap { grid-area: 1 / 2; flex-direction: column; align-items: stretch; gap: .25rem; }
+      .val { position: static; text-align: start; }
+      .bar { width: var(--fill); min-width: 4px; height: .375rem; min-height: 0; border-radius: .375rem; }
+      .cap { grid-area: 2 / 2; }
+    }
   `,
 })
 export class BarChart {

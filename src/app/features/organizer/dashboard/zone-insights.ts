@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { CurrencyPipe, PercentPipe } from '@angular/common';
+import { CurrencyPipe, DecimalPipe, PercentPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,7 +10,7 @@ import { csvCell, downloadFile } from '../../../shared/event-actions';
 
 @Component({
   selector: 'tkt-zone-insights',
-  imports: [CurrencyPipe, PercentPipe, FormsModule, MatButtonModule, MatIconModule],
+  imports: [CurrencyPipe, DecimalPipe, PercentPipe, FormsModule, MatButtonModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="insights">
@@ -20,13 +20,33 @@ import { csvCell, downloadFile } from '../../../shared/event-actions';
       @if (!rows().length) { <p>Sin ventas por zona para mostrar.</p> }
       <div class="zone-grid">
         @for (row of filtered(); track row.eventId + row.zoneId) {
-          <button class="zone-card" [class.selected]="selectedKey() === row.eventId + ':' + row.zoneId" (click)="select(row)">
-            <span class="event-name">{{ row.eventName }}</span><strong>{{ row.zoneName }}</strong>
-            @let occupancy = occupancyRatio(row.sold, row.capacity);
-            <div class="occupancy" [style.--fill]="occupancy * 100 + '%'"><span>{{ occupancy | percent:'1.0-2' }}</span></div>
-            <span>{{ row.sold }} / {{ row.capacity }} entradas</span><b>{{ row.revenue | currency:'PEN':'symbol-narrow':'1.2-2' }}</b>
+          @let occupancy = occupancyRatio(row.sold, row.capacity);
+          @let selectedZone = selectedKey() === row.eventId + ':' + row.zoneId;
+          <button type="button" class="zone-card" [class.selected]="selectedZone"
+            [disabled]="row.basePrice === undefined" [attr.aria-pressed]="selectedZone" (click)="select(row)">
+            <span class="zone-head">
+              <span class="event-name">{{ row.eventName }}</span>
+              <strong class="zone-name">{{ row.zoneName }}</strong>
+            </span>
+            <span class="zone-occupancy">
+              <span class="occupancy" [style.--fill]="occupancy * 100 + '%'">
+                <span class="occupancy-value">{{ occupancy | percent: '1.0-2' }}</span>
+              </span>
+              <span class="metric">
+                <span class="metric-label">Aforo vendido</span>
+                <span class="ticket-count">{{ row.sold | number }} / {{ row.capacity | number }}</span>
+                <span class="metric-label">entradas</span>
+              </span>
+            </span>
+            <span class="metric revenue">
+              <span class="metric-label">Recaudación</span>
+              <b>{{ row.revenue | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</b>
+            </span>
             @if (row.basePrice !== undefined) {
-              <span class="price-note">{{ row.currentPrice | currency:'PEN':'symbol-narrow' }} · {{ row.priceReason }}</span>
+              <span class="price-note">
+                {{ row.currentPrice | currency: 'PEN' : 'symbol-narrow' }}
+                @if (row.priceReason) { · {{ row.priceReason }} }
+              </span>
               <span class="explore">Simular este sector ↗</span>
             }
           </button>
@@ -45,16 +65,7 @@ import { csvCell, downloadFile } from '../../../shared/event-actions';
       <details><summary>¿Cómo se calcula el precio?</summary><p>+20% si queda menos del 15% del aforo o faltan menos de 3 días. −10% si lleva más de 30 días publicado y vendió menos del 10%. Si coinciden, tiene prioridad el incremento; no se acumulan ajustes.</p></details>
     </section>
   `,
-  styles: `
-    :host{display:block;margin-top:28px}.insights{border:1px solid var(--mat-sys-outline-variant);border-radius:24px;padding:28px;background:var(--mat-sys-surface)}
-    .heading{display:flex;gap:24px;justify-content:space-between;align-items:center}.eyebrow{font:700 10px/1.5 monospace;letter-spacing:1.5px;color:var(--mat-sys-primary)}h2{font-size:26px;letter-spacing:-1px;margin:8px 0}p{font-size:13px;color:var(--mat-sys-on-surface-variant);line-height:1.6}
-    .event-filter{display:grid;gap:8px;max-width:420px;margin:22px 0;font-size:12px}select{padding:12px;background:var(--mat-sys-surface-container);color:inherit;border:1px solid var(--mat-sys-outline-variant);border-radius:10px;min-width:0;width:100%}
-    .zone-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:12px}.zone-card{font:inherit;text-align:left;cursor:pointer;border:1px solid var(--mat-sys-outline-variant);background:var(--mat-sys-surface-container-low);color:inherit;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:16px}.zone-card:hover,.selected{border-color:var(--mat-sys-primary);background:var(--mat-sys-primary-container)}.event-name{font-size:10px;color:var(--mat-sys-on-surface-variant);min-height:26px}.zone-card>strong{font-size:18px}.zone-card>span{font-size:12px}.zone-card>b{font-size:22px}
-    .occupancy{width:76px;height:76px;border-radius:50%;background:conic-gradient(var(--mat-sys-primary) var(--fill),var(--mat-sys-outline-variant) 0);display:grid;place-items:center;margin:6px 0}.occupancy span{display:grid;place-items:center;border-radius:50%;background:var(--mat-sys-surface);height:60px;width:60px;font-size:16px;font-weight:700}.price-note{line-height:1.5}.explore{color:var(--mat-sys-primary);margin-top:8px}
-    .lab{margin:24px 0;padding:24px;border-radius:18px;background:var(--mat-sys-surface-container);display:grid;grid-template-columns:1.3fr 1fr;gap:32px}h3{margin:8px 0;font-size:22px}.lab label{display:block;font-size:13px;margin-top:18px}.lab input{display:block;width:100%;accent-color:var(--mat-sys-primary);margin-top:10px;min-height:28px}.lab output{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:16px}.lab output>strong{font-size:46px;letter-spacing:-2px;color:var(--mat-sys-primary)}.lab small{line-height:1.6}details{font-size:13px;margin-top:20px}summary{cursor:pointer;padding:12px 0}
-    @media(max-width:700px){.insights{padding:18px}.heading{align-items:start;flex-direction:column}.lab{grid-template-columns:1fr;padding:18px;gap:16px}.zone-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.zone-card{padding:14px}.zone-card>b{font-size:18px;overflow-wrap:anywhere}h2{font-size:23px}}
-    @media(max-width:380px){.zone-grid{grid-template-columns:minmax(0,1fr)}}
-  `
+  styleUrl: './zone-insights.scss',
 })
 export class ZoneInsights {
   readonly occupancyRatio = occupancyRatio;

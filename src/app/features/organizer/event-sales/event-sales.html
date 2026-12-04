@@ -20,17 +20,17 @@
         <div><span>Recaudación total</span><strong>{{ sales.summary.totalRevenue | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</strong></div>
       </div>
       <h2>Ventas por zona</h2>
-      <div class="table-wrap"><table>
+      <div class="table-wrap"><table class="metrics-table" aria-label="Ventas por zona">
         <thead><tr><th scope="col">Zona</th><th scope="col">Vendidas</th><th scope="col">Aforo</th><th scope="col">Aforo vendido</th><th scope="col">Disponibles</th><th scope="col">Recaudación</th></tr></thead>
         <tbody>
           @for (zone of sales.zones; track zone.id) {
             <tr>
-              <td>{{ zone.name }}</td>
-              <td>{{ zone.ticketsSold | number }}</td>
-              <td>{{ zone.capacity | number }}</td>
-              <td class="occupancy">{{ occupancyRatio(zone.ticketsSold, zone.capacity) | percent: '1.0-2' }}</td>
-              <td>{{ zone.availableCapacity | number }}</td>
-              <td>{{ zone.revenue | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</td>
+              <td class="zone-name">{{ zone.name }}</td>
+              <td data-label="Vendidas">{{ zone.ticketsSold | number }}</td>
+              <td data-label="Aforo">{{ zone.capacity | number }}</td>
+              <td class="occupancy" data-label="Aforo vendido">{{ occupancyRatio(zone.ticketsSold, zone.capacity) | percent: '1.0-2' }}</td>
+              <td data-label="Disponibles">{{ zone.availableCapacity | number }}</td>
+              <td data-label="Recaudación">{{ zone.revenue | currency: 'PEN' : 'symbol-narrow' : '1.2-2' }}</td>
             </tr>
           } @empty {
             <tr><td colspan="6">Sin zonas para mostrar.</td></tr>
