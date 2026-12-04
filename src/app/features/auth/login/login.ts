@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import {
   FormBuilder,
@@ -19,6 +19,7 @@ import { roleHome } from '../../../core/auth/role-home';
 import { PASSWORD_PATTERN } from '../../../core/auth/password-policy';
 import { DEMO_CREDENTIALS } from '../../../core/mock/mock-data';
 import { environment } from '../../../../enviroments/enviroment';
+import { LoginRecaptcha } from './recaptcha';
 
 @Component({
   selector: 'tkt-login',
@@ -32,6 +33,7 @@ import { environment } from '../../../../enviroments/enviroment';
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
+    LoginRecaptcha,
   ],
   templateUrl: './login.html',
   styleUrl: './login.scss',
@@ -42,6 +44,8 @@ export class Login {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private notify = inject(NotificationService);
+  private readonly destroy = inject(DestroyRef);
+  private readonly captcha = viewChild(LoginRecaptcha);
 
   readonly sessionExpired = toSignal(
     this.route.queryParamMap.pipe(map(params => params.get('reason') === 'expired')),
@@ -50,6 +54,8 @@ export class Login {
   readonly loading = signal(false);
   readonly hide = signal(true);
   readonly showDemoAccess = environment.useMockAuth;
+  readonly captchaRequired = !this.showDemoAccess || !!environment.recaptchaSiteKey;
+  readonly captchaToken = signal<string | null>(null);
 
   readonly form = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
@@ -65,16 +71,29 @@ export class Login {
       this.form.markAllAsTouched();
       return;
     }
+    const token = this.captchaToken();
+    if (this.captchaRequired && !token) return;
+
     this.loading.set(true);
-    this.auth.login(this.form.getRawValue()).subscribe({
+    this.captchaToken.set(null);
+    this.auth.login({
+      ...this.form.getRawValue(),
+      ...(token ? { recaptchaToken: token } : {}),
+    }).pipe(takeUntilDestroyed(this.destroy)).subscribe({
       next: (res) => {
         this.notify.success('Inicio de sesión correcto.');
         const redirect = this.route.snapshot.queryParamMap.get('redirect');
         this.router.navigateByUrl(redirect?.startsWith('/') && !redirect.startsWith('//') ? redirect : roleHome(res.user.role));
       },
       error: (err) => {
+        this.captcha()?.reset();
         this.loading.set(false);
-        this.notify.error(err?.error?.message ?? err?.message ?? 'No se pudo iniciar sesión.');
+        const fallback = err?.status === 400
+          ? 'Verificación reCAPTCHA no válida. Inténtalo de nuevo'
+          : err?.status === 503
+            ? 'No pudimos validar el reCAPTCHA. Inténtalo en unos minutos'
+            : 'No se pudo iniciar sesión.';
+        this.notify.error(err?.error?.message ?? fallback);
       },
     });
   }

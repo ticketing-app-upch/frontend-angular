@@ -20,6 +20,7 @@
           <a routerLink="/organizador/eventos/nuevo" routerLinkActive="active">Crear evento</a>
         }
         @if (epicEnabled(5)) {
+          <a routerLink="/organizador/dashboard" routerLinkActive="active">Panel</a>
           <a routerLink="/organizador/mercado" routerLinkActive="active">Mercado</a>
         }
       }
@@ -75,7 +76,10 @@
             <mat-icon>event</mat-icon> Mis eventos
           </a>
           <a mat-menu-item routerLink="/organizador/eventos/nuevo"><mat-icon>add</mat-icon> Crear evento</a>
-          <a mat-menu-item routerLink="/organizador/mercado"><mat-icon>insights</mat-icon> Mercado</a>
+          @if (epicEnabled(5)) {
+            <a mat-menu-item routerLink="/organizador/dashboard"><mat-icon>dashboard</mat-icon> Panel del organizador</a>
+            <a mat-menu-item routerLink="/organizador/mercado"><mat-icon>insights</mat-icon> Mercado</a>
+          }
         }
         @if (isAdmin()) {
           <a mat-menu-item routerLink="/admin/usuarios"><mat-icon>group</mat-icon> Gestión de usuarios</a>
@@ -109,7 +113,10 @@
       ><mat-icon>event</mat-icon>Mis eventos</a
     >
     <a routerLink="/organizador/eventos/nuevo" routerLinkActive="active"><mat-icon>add_circle_outline</mat-icon>Crear evento</a>
-    <a routerLink="/organizador/mercado" routerLinkActive="active"><mat-icon>insights</mat-icon>Mercado</a>
+    @if (epicEnabled(5)) {
+      <a routerLink="/organizador/dashboard" routerLinkActive="active"><mat-icon>dashboard</mat-icon>Panel</a>
+      <a routerLink="/organizador/mercado" routerLinkActive="active"><mat-icon>insights</mat-icon>Mercado</a>
+    }
   } @else if (isAdmin()) {
     <a routerLink="/admin/usuarios" routerLinkActive="active"><mat-icon>group</mat-icon>Usuarios</a>
     <a routerLink="/admin/eventos" routerLinkActive="active"><mat-icon>event</mat-icon>Eventos</a>

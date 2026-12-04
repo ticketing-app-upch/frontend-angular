@@ -56,9 +56,18 @@ export interface EventCapacity {
   ratio: number;
 }
 
+export function occupancyRatio(sold: number, capacity: number): number {
+  return capacity > 0 ? sold / capacity : 0;
+}
+
+/** Incluye eventos publicados que el backend muestra como agotados o finalizados. */
+export function hasSalesReport(event: EventItem): boolean {
+  return ['PUBLICADO', 'AGOTADO', 'FINALIZADO'].includes(event.status);
+}
+
 export function computeCapacity(event: Pick<EventItem, 'zones'>): EventCapacity {
   const total = event.zones.reduce((acc, z) => acc + z.capacity, 0);
   const sold = event.zones.reduce((acc, z) => acc + z.sold, 0);
   const available = Math.max(0, total - sold);
-  return { total, sold, available, ratio: total === 0 ? 0 : sold / total };
+  return { total, sold, available, ratio: occupancyRatio(sold, total) };
 }

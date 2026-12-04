@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const ENV_FILES = ['src/enviroments/enviroment.ts', 'src/enviroments/enviroment.prod.ts'];
-const KEYS = ['API_BACKEND_URL', 'API_PRICING_URL', 'USE_MOCK', 'USE_MOCK_AUTH'];
+const KEYS = ['API_BACKEND_URL', 'API_PRICING_URL', 'USE_MOCK', 'USE_MOCK_AUTH', 'RECAPTCHA_SITE_KEY'];
 
 const parseEnv = (text) =>
   Object.fromEntries(
@@ -60,6 +60,7 @@ const settings = [
   ['apiPricingUrl', env.API_PRICING_URL, (v) => `'${trimUrl(v)}'`],
   ['useMock', env.USE_MOCK, (v) => String(v.toLowerCase() === 'true')],
   ['useMockAuth', env.USE_MOCK_AUTH, (v) => String(v.toLowerCase() === 'true')],
+  ['recaptchaSiteKey', env.RECAPTCHA_SITE_KEY, (v) => JSON.stringify(v.trim())],
 ];
 
 // Ancla a la línea de la propiedad (`   useMock: ...`) para no tocar menciones

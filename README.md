@@ -36,7 +36,7 @@ Los dos archivos son obligatorios y deben ser distintos. El navegador valida par
 
 ## Conectar con el backend
 
-Copia `.env.example` a `.env` (no se sube al repo) y ajusta `API_BACKEND_URL`, `API_PRICING_URL`, `USE_MOCK` y `USE_MOCK_AUTH`. `npm start` y `npm run build` ejecutan `scripts/set-env.mjs`, que escribe esos valores en `src/enviroments/enviroment*.ts`; cada llamada es `API_BACKEND_URL` + endpoint (por ejemplo `http://localhost:8080/api` + `/events`). Sin `.env`, `enviroment.ts` (desarrollo) sigue en mock y `enviroment.prod.ts` (producción) apunta al backend publicado con `useMock: false`, así que un build sin configuración nunca queda mudo. No subas al repo los `enviroment*.ts` modificados por el script.
+Copia `.env.example` a `.env` y ajusta `API_BACKEND_URL`, `API_PRICING_URL`, `USE_MOCK`, `USE_MOCK_AUTH` y `RECAPTCHA_SITE_KEY`. `npm start` y `npm run build` ejecutan `scripts/set-env.mjs`, que aplica esos valores a `src/enviroments/enviroment*.ts`. Cada llamada a PHP usa `API_BACKEND_URL` más el endpoint, como `http://localhost:8080/api/events`. Los valores del repositorio usan la maqueta en desarrollo y el backend publicado en producción. Mantén la configuración de cada ambiente en `.env` o en las variables del proveedor.
 
 **Despliegue en Vercel/Netlify:** el `.env` no viaja al build (está en `.gitignore`), así que define las mismas variables en el panel del proveedor (Environment Variables, entorno **Production** y **Preview**; Vercel las inyecta como `process.env` durante el build):
 
@@ -46,8 +46,14 @@ Copia `.env.example` a `.env` (no se sube al repo) y ajusta `API_BACKEND_URL`, `
 | `API_PRICING_URL` | `https://alpateck-backend.onrender.com/api` |
 | `USE_MOCK` | `false` |
 | `USE_MOCK_AUTH` | `false` |
+| `RECAPTCHA_SITE_KEY` | Clave pública de reCAPTCHA v2 (casilla) para el dominio del frontend |
 
 `scripts/set-env.mjs` prioridad: variables del proceso > `.env` > valores del repo (dev: mock, prod: backend real). Si `USE_MOCK=false` sin `API_BACKEND_URL`, el build falla con un mensaje en claro; si falta `USE_MOCK` junto a una URL, avisa en el log y respeta el valor del archivo.
+
+### Demo 5
+
+- **Inicio de sesión (HU-32).** Configura `RECAPTCHA_SITE_KEY` antes de compilar, con el dominio del frontend autorizado en Google. Para desarrollo con la API, usa una clave de desarrollo con `localhost` autorizado. El login real necesita el backend con HU-32 y su `RECAPTCHA_SECRET_KEY` en el entorno privado de PHP. En modo local con `USE_MOCK_AUTH=true`, puedes probar con las cuentas de maqueta. Si configuras la clave pública también se muestra el widget.
+- **Panel del organizador (HU-20).** Abre **Panel** para ver la recaudación y el aforo vendido general, o **Mis eventos → Ventas** para el total del evento y el detalle por zona. Con la API conectada, ambos usan el reporte de ventas confirmadas. El aforo general se calcula dividiendo las entradas vendidas de todos los eventos incluidos entre la suma de sus aforos.
 
 ## Ejecutar junto con el MVP
 

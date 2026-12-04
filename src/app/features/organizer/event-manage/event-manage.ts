@@ -8,7 +8,7 @@ import { MatChipsModule } from '@angular/material/chips';
 import { EventService } from '../../../core/services/event.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NotificationService } from '../../../core/services/notification.service';
-import { EventItem } from '../../../core/models/event.model';
+import { EventItem, hasSalesReport } from '../../../core/models/event.model';
 import { epicEnabled } from '../../../core/demo-scope';
 import { EmptyState } from '../../../shared/empty-state/empty-state';
 
@@ -29,6 +29,7 @@ import { EmptyState } from '../../../shared/empty-state/empty-state';
 })
 export class EventManage {
   readonly epicEnabled = epicEnabled;
+  readonly hasSalesReport = hasSalesReport;
   private events = inject(EventService);
   private auth = inject(AuthService);
   private notify = inject(NotificationService);
